@@ -1,0 +1,389 @@
+openapi: 3.0.3
+info:
+  title: City Care Hospital - Simplified Desktop HMS API
+  version: 1.0.0
+  description: >
+    REST API for the simplified 5-module Hospital Management System
+    (Admin Auth, Patients, Doctors, Appointments, Billing) backed by SQLite.
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local Next.js server (dev)
+  - url: http://127.0.0.1:3456
+    description: Local Electron embedded server
+
+paths:
+  /api/ping:
+    get:
+      summary: Health check
+      tags: [System]
+      responses:
+        "200":
+          description: Server is running
+
+  /api/auth:
+    get:
+      summary: Get current authenticated admin session
+      tags: [Auth]
+      responses:
+        "200":
+          description: Authenticated admin details
+        "401":
+          description: Not logged in
+    post:
+      summary: Admin login
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: admin@hospital.com
+                password:
+                  type: string
+                  example: "123456"
+      responses:
+        "200":
+          description: Login successful (sets HTTP-only cookie)
+        "401":
+          description: Invalid email or password
+    delete:
+      summary: Admin logout
+      tags: [Auth]
+      responses:
+        "200":
+          description: Session cookie cleared
+
+  /api/patients:
+    get:
+      summary: List or search patients
+      tags: [Patients]
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Search by name, patient code, or phone
+      responses:
+        "200":
+          description: List of patients
+        "401":
+          description: Unauthorized
+    post:
+      summary: Add a new patient
+      tags: [Patients]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientInput"
+      responses:
+        "201":
+          description: Patient created
+        "400":
+          description: Validation error
+
+  /api/patients/{id}:
+    put:
+      summary: Update an existing patient
+      tags: [Patients]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientInput"
+      responses:
+        "200":
+          description: Patient updated
+        "404":
+          description: Patient not found
+    delete:
+      summary: Delete a patient
+      tags: [Patients]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Patient deleted
+        "404":
+          description: Patient not found
+
+  /api/doctors:
+    get:
+      summary: List or search doctors
+      tags: [Doctors]
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Search by name, department, doctor code, or phone
+      responses:
+        "200":
+          description: List of doctors
+    post:
+      summary: Add a new doctor
+      tags: [Doctors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorInput"
+      responses:
+        "201":
+          description: Doctor created
+
+  /api/doctors/{id}:
+    put:
+      summary: Update an existing doctor
+      tags: [Doctors]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorInput"
+      responses:
+        "200":
+          description: Doctor updated
+    delete:
+      summary: Delete a doctor
+      tags: [Doctors]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Doctor deleted
+
+  /api/appointments:
+    get:
+      summary: List all appointments with patient and doctor info
+      tags: [Appointments]
+      responses:
+        "200":
+          description: List of appointments
+    post:
+      summary: Book an appointment (triggers Observer notifications & auto-billing)
+      tags: [Appointments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentInput"
+      responses:
+        "201":
+          description: Appointment booked
+
+  /api/appointments/{id}:
+    put:
+      summary: Update appointment date, slot, doctor, reason, or status
+      tags: [Appointments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                doctor_id:
+                  type: integer
+                appointment_date:
+                  type: string
+                time_slot:
+                  type: string
+                reason:
+                  type: string
+                status:
+                  type: string
+                  enum: [Booked, Completed, Cancelled]
+      responses:
+        "200":
+          description: Appointment updated
+    delete:
+      summary: Cancel an appointment (sets status to Cancelled)
+      tags: [Appointments]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Appointment cancelled
+
+  /api/bills:
+    get:
+      summary: List or search billing history
+      tags: [Billing]
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of bills
+    post:
+      summary: Generate a new bill and calculate total fee
+      tags: [Billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillInput"
+      responses:
+        "201":
+          description: Bill generated
+
+  /api/bills/{id}:
+    patch:
+      summary: Mark a bill as Paid or Unpaid
+      tags: [Billing]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [Paid, Unpaid]
+      responses:
+        "200":
+          description: Bill status updated
+    delete:
+      summary: Delete a bill
+      tags: [Billing]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bill deleted
+
+components:
+  schemas:
+    PatientInput:
+      type: object
+      required: [name, age, gender, phone]
+      properties:
+        name:
+          type: string
+          example: Rahim Uddin
+        age:
+          type: integer
+          example: 34
+        gender:
+          type: string
+          enum: [Male, Female, Other]
+        phone:
+          type: string
+          example: "01811000001"
+        address:
+          type: string
+          example: Dhanmondi, Dhaka
+    DoctorInput:
+      type: object
+      required: [name, department, phone, consultation_fee]
+      properties:
+        name:
+          type: string
+          example: Dr. Ayesha Rahman
+        department:
+          type: string
+          example: Cardiology
+        phone:
+          type: string
+          example: "01711000001"
+        consultation_fee:
+          type: number
+          example: 800
+    AppointmentInput:
+      type: object
+      required: [patient_id, doctor_id, appointment_date, time_slot]
+      properties:
+        patient_id:
+          type: integer
+          example: 1
+        doctor_id:
+          type: integer
+          example: 1
+        appointment_date:
+          type: string
+          format: date
+          example: "2026-12-20"
+        time_slot:
+          type: string
+          example: 10:00 AM
+        reason:
+          type: string
+          example: Regular checkup
+    BillInput:
+      type: object
+      required: [patient_id, consultation_fee]
+      properties:
+        patient_id:
+          type: integer
+          example: 1
+        appointment_id:
+          type: integer
+          nullable: true
+        consultation_fee:
+          type: number
+          example: 800
+        service_fee:
+          type: number
+          example: 200
+        discount:
+          type: number
+          example: 50
+        status:
+          type: string
+          enum: [Paid, Unpaid]
