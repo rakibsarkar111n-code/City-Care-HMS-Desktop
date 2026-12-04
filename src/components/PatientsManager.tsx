@@ -84,11 +84,12 @@ export function PatientsManager({ initialPatients }: { initialPatients: Patient[
   const filtered = patients.filter((p) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
-    return (
-      p.name.toLowerCase().includes(q) ||
-      p.patient_code.toLowerCase().includes(q) ||
-      p.phone.toLowerCase().includes(q)
-    );
+   return (
+  p.name.toLowerCase().includes(q) ||
+  p.patient_code.toLowerCase().includes(q) ||
+  p.phone.toLowerCase().includes(q) ||
+  (p.address || '').toLowerCase().includes(q)
+);
   });
 
   return (
