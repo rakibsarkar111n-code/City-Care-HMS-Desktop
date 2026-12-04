@@ -2,8 +2,15 @@
 
 A beginner-friendly, locally runnable **Desktop Hospital Management Software** built by simplifying an existing full-scale Next.js + MongoDB HMS web application into a clean 5-module desktop app powered by **Electron**, **Next.js (App Router + Tailwind CSS)**, and **SQLite (`node:sqlite`)**.
 
-> **Note:** This project lives in `/Users/rakibsarkar11/Desktop/HMS_Simplified_Software`. The original `/Users/rakibsarkar11/Desktop/HMS` repository remains untouched.
+**GitHub Repository:** [City Care HMS Desktop](https://github.com/rakibsarkar111n-code/City-Care-HMS-Desktop)
 
+> **Note:** This is a simplified desktop version of the Hospital Management System, developed as a separate project. The original HMS project remains unchanged.
+## Prerequisites
+
+- Node.js 24 or later
+- npm 11 or later
+
+The project was tested with Node.js v24.16.0 and npm v11.13.0 on macOS (Apple Silicon M1).
 ---
 
 ## Core Modules (5 Modules)
